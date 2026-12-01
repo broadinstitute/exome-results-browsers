@@ -62,6 +62,15 @@ for dataset in "${DATASETS[@]}"; do
   esac
 done
 
+read_pipeline_config() {
+  "${UV_RUN[@]}" python3 -c "
+import configparser
+config = configparser.ConfigParser()
+config.read('$PIPELINE_CONFIG')
+print(config.get('$1', '$2'))
+"
+}
+
 echo "==> prepare_gene_models"
 "${UV_RUN[@]}" ./data_pipeline/run_pipeline.py --environment local prepare_gene_models --output-local
 
@@ -73,12 +82,7 @@ printf '==> combine_datasets: %s\n' "${DATASETS[*]}"
 "${UV_RUN[@]}" ./data_pipeline/run_pipeline.py --environment local combine_datasets \
   --datasets "${DATASETS[@]}" --output-local
 
-combined_date=$("${UV_RUN[@]}" python3 -c "
-import configparser
-config = configparser.ConfigParser()
-config.read('$PIPELINE_CONFIG')
-print(config.get('output', 'output_last_updated'))
-")
+combined_date=$(read_pipeline_config output output_last_updated)
 combined_ht="data/output-data/combined/${combined_date}/combined.ht"
 
 if [ ! -d "$combined_ht" ]; then
