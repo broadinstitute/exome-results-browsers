@@ -151,6 +151,20 @@ if (process.env.WEBPACK_DEV_SERVER) {
     // Write files to disk so that server.js can respond with index.html.
     writeToDisk: true,
   }
+} else if (process.env.BUILD_BROWSERS) {
+  const browsersToBuild = process.env.BUILD_BROWSERS.split(',')
+  const unrecognizedBrowsers = browsersToBuild.filter((browser) => !BROWSERS.includes(browser))
+  if (unrecognizedBrowsers.length > 0) {
+    const unrecognizedBrowserList = unrecognizedBrowsers.join(', ')
+    const recognizedBrowsers = BROWSERS.join(', ')
+    // eslint-disable-next-line no-console
+    console.error(
+      `Unrecognized BUILD_BROWSERS ${unrecognizedBrowserList}. Choose from ${recognizedBrowsers}`
+    )
+    process.exit(1)
+  }
+
+  config = config.filter((browserConfig, index) => browsersToBuild.includes(BROWSERS[index]))
 }
 
 module.exports = config
