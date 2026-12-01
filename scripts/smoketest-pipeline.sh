@@ -5,6 +5,7 @@
 #   ./scripts/smoketest-pipeline.sh --genes=ENSG00000169174,ENSG00000167207
 #   ./scripts/smoketest-pipeline.sh --output-dir=data/smoke
 #   ./scripts/smoketest-pipeline.sh --datasets GP2 --genes=ENSG00000169174
+#   ./scripts/smoketest-pipeline.sh --rebuild-gene-models   # after changing [reference_data] or prepare_gene_models.py
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -23,6 +24,7 @@ SMOKE_GENES=("$PCSK9_GENE_ID" "$IBD_GENE_ID")
 SMOKE_DIR=data/smoke
 
 DATASETS=(AGB BipEx Epi25 SCHEMA IBD GP2 ClinVarGRCh38)
+REBUILD_GENE_MODELS=false
 
 while [ "$#" -gt 0 ]; do
   arg="$1"
@@ -44,6 +46,9 @@ while [ "$#" -gt 0 ]; do
       ;;
     --output-dir=*)
       SMOKE_DIR="${arg#--output-dir=}"
+      ;;
+    --rebuild-gene-models)
+      REBUILD_GENE_MODELS=true
       ;;
     *)
       echo "error: unrecognized argument: $arg" >&2
@@ -71,8 +76,15 @@ print(config.get('$1', '$2'))
 "
 }
 
-echo "==> prepare_gene_models"
-"${UV_RUN[@]}" ./data_pipeline/run_pipeline.py --environment local prepare_gene_models --output-local
+gene_models_date=$(read_pipeline_config reference_data output_last_updated)
+gene_models_ht="data/output-data/gene_models/${gene_models_date}/gene_models.ht"
+
+if [ "$REBUILD_GENE_MODELS" = false ] && [ -f "$gene_models_ht/_SUCCESS" ]; then
+  echo "==> prepare_gene_models: reusing $gene_models_ht (pass --rebuild-gene-models to rebuild)"
+else
+  echo "==> prepare_gene_models"
+  "${UV_RUN[@]}" ./data_pipeline/run_pipeline.py --environment local prepare_gene_models --output-local
+fi
 
 printf '==> prepare_datasets: %s\n' "${DATASETS[*]}"
 "${UV_RUN[@]}" ./data_pipeline/run_pipeline.py --environment local prepare_datasets \

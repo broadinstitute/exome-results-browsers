@@ -96,6 +96,10 @@ to the production environment.
 runs the Playwright tests in `e2e/` against `data/smoke`. It needs GCS access to the pipeline
 inputs.
 
+It reuses the gene models table for the current `[reference_data] output_last_updated` if one
+exists locally. Pass `--rebuild-gene-models` after changing the reference data or
+`prepare_gene_models.py`.
+
 CI cannot reach those inputs, so it runs the same Playwright tests against
 `e2e/fixtures/results`, a trimmed copy of `data/smoke`. Regenerate it after a pipeline or
 dataset change that the browsers depend on, and commit the result:
