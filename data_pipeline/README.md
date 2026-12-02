@@ -157,9 +157,9 @@ yarn smoketest:pipeline --datasets GP2 \
 ```
 
 Use `--datasets GP2 SCHEMA` to select several datasets. Omit `--datasets` to
-retain the default smoke selection. For the complete smoke command, pass
-`--datasets` to select pipeline inputs and `--project=GP2` separately to select
-the Playwright browser project.
+retain the default smoke selection. In the complete smoke command,
+`yarn smoketest:complete --datasets GP2` also builds and tests only those
+datasets' browsers.
 
 Use the writer's `--genes` to restrict search/results summaries and per-gene
 output, not upstream preparation. Request only genes present in the combined
@@ -291,10 +291,11 @@ The datasets `all` argument uses the `datasets.datasets` option from `pipeline_c
 
 #### Validate input contracts
 
-Run IBD preflight against the paths in `pipeline_config.ini` before processing a new handoff:
+Run preflight for IBD or GP2 against the paths in `pipeline_config.ini` before processing a new handoff:
 
 ```bash
 uv run ./data_pipeline/run_pipeline.py prepare_datasets --datasets IBD --preflight-only
+uv run ./data_pipeline/run_pipeline.py prepare_datasets --datasets GP2 --preflight-only
 ```
 
 Add `--environment dataproc` before `prepare_datasets` to run the check on the cluster.
@@ -304,10 +305,10 @@ All schema checks run before any row scans. Fail on added, missing, or changed f
 reference genomes, and added, missing, or renamed categorical values, including nulls. Ignore struct
 field order. Print row-count differences as warnings without changing the baseline or blocking processing.
 
-Maintain the IBD baseline in `data_pipeline/datasets/ibd/input_contract.py`, relative to this directory.
+Maintain the baselines in `data_pipeline/datasets/{ibd,gp2}/input_contract.py`, relative to this directory.
 Review schema and label changes before updating their expectations; update `row_count` after confirming
-an expected size change. The initial contract matches the existing handoff, including string-typed betas.
-No annotation row-count baseline is available yet; set one when measured if desired.
+an expected size change. The initial IBD contract matches the existing handoff, including string-typed betas.
+IBD has no annotation row-count baseline yet; set one when measured if desired.
 
 To enable another dataset, create a Python module exporting `INPUT_CONTRACT`, mapping input-path config
 option names to `InputTableContract` instances from `data_pipeline.input_validation`. Set that dataset's
