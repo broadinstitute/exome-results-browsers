@@ -96,8 +96,9 @@ to the production environment.
 runs the Playwright tests in `e2e/` against `data/smoke`. It needs GCS access to the pipeline
 inputs.
 
-Pass `--project=<browser>` (repeatable) to build, serve and test only those browsers. It sets
-`BUILD_BROWSERS` for webpack and `E2E_BROWSERS` for Playwright, which can also be set directly.
+Pass `--datasets <dataset>...` to run the pipeline for, and build, serve and test the browsers of,
+only those datasets. It sets `BUILD_BROWSERS` for webpack and `E2E_BROWSERS` for Playwright, which
+can also be set directly.
 
 It reuses the gene models table for the current `[reference_data] output_last_updated` if one
 exists locally. Pass `--rebuild-gene-models` after changing the reference data or

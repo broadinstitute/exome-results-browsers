@@ -157,9 +157,9 @@ yarn smoketest:pipeline --datasets GP2 \
 ```
 
 Use `--datasets GP2 SCHEMA` to select several datasets. Omit `--datasets` to
-retain the default smoke selection. For the complete smoke command, pass
-`--datasets` to select pipeline inputs and `--project=GP2` separately to select
-the Playwright browser project.
+retain the default smoke selection. In the complete smoke command,
+`yarn smoketest:complete --datasets GP2` also builds and tests only those
+datasets' browsers.
 
 Use the writer's `--genes` to restrict search/results summaries and per-gene
 output, not upstream preparation. Request only genes present in the combined
