@@ -6,15 +6,15 @@
 #   ./scripts/smoketest.sh --genes=ENSG00000169174,ENSG00000167207 # only write results for these genes
 #   ./scripts/smoketest.sh --output-dir=data/smoke                 # write smoke test data elsewhere
 #   ./scripts/smoketest.sh --rebuild-gene-models                   # rebuild instead of reusing gene models
-#   ./scripts/smoketest.sh --datasets GP2 --project=GP2
-#   ./scripts/smoketest.sh --project=SCHEMA                        # only build and playwright test a certain browser
+#   ./scripts/smoketest.sh --datasets GP2                          # only run, build and playwright test these datasets
+#   ./scripts/smoketest.sh --datasets GP2 --headed                 # other arguments go to `playwright test`
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 clean_install=false
 pipeline_args=()
-projects=()
+datasets=()
 args=()
 while [ "$#" -gt 0 ]; do
   arg="$1"
@@ -24,27 +24,34 @@ while [ "$#" -gt 0 ]; do
       pipeline_args+=("$arg")
       while [ "$#" -gt 0 ] && [[ "$1" != --* ]]; do
         pipeline_args+=("$1")
+        datasets+=("$1")
         shift
       done
       ;;
     --clean-install) clean_install=true ;;
-    --project=*)
-      projects+=("${arg#--project=}")
-      args+=("$arg")
-      ;;
-    --project)
-      if [ "$#" -eq 0 ]; then
-        echo "error: --project requires a browser name" >&2
-        exit 1
-      fi
-      projects+=("$1")
-      args+=("$arg" "$1")
-      shift
-      ;;
     --genes=*|--output-dir=*|--rebuild-gene-models) pipeline_args+=("$arg") ;;
     *) args+=("$arg") ;;
   esac
 done
+
+if [ "${#datasets[@]}" -gt 0 ]; then
+  read -r -a all_browsers <<< "$(node -p "require('./src/browsers/browsers').join(' ')")"
+  dataset_browsers=()
+  for dataset in "${datasets[@]}"; do
+    for browser in "${all_browsers[@]}"; do
+      if [ "$dataset" = "$browser" ]; then
+        dataset_browsers+=("$browser")
+      fi
+    done
+  done
+  if [ "${#dataset_browsers[@]}" -eq 0 ]; then
+    echo "error: none of the datasets (${datasets[*]}) has a browser to build and test" >&2
+    exit 1
+  fi
+  BUILD_BROWSERS=$(IFS=,; echo "${dataset_browsers[*]}")
+  export BUILD_BROWSERS
+  export E2E_BROWSERS="$BUILD_BROWSERS"
+fi
 
 if [ "$clean_install" = true ]; then
   cleanup_partial_install() {
@@ -74,10 +81,7 @@ else
   ./scripts/smoketest-pipeline.sh "${pipeline_args[@]}"
 fi
 
-if [ "${#projects[@]}" -gt 0 ]; then
-  BUILD_BROWSERS=$(IFS=,; echo "${projects[*]}")
-  export BUILD_BROWSERS
-  export E2E_BROWSERS="$BUILD_BROWSERS"
+if [ -n "${BUILD_BROWSERS:-}" ]; then
   echo "==> Building browsers: $BUILD_BROWSERS"
 else
   echo "==> Building browsers"
